@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy AI — Upload{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;">
+    <div
+        style="background:#161b27; border:1px solid #2a2f42; border-radius:20px; padding:40px; width:100%; max-width:480px;">
+
+        <!-- Logo -->
+        <div style="text-align:center; margin-bottom:32px;">
+            <div
+                style="width:48px; height:48px; background:#2d1b69; border-radius:14px; display:flex; align-items:center; justify-content:center; margin:0 auto 14px;">
+                <svg width="48" height="48" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="36" height="36" rx="8" fill="#161b27" />
+                    <rect x="4" y="5" width="20" height="26" rx="3" fill="#7c3aed" />
+                    <rect x="4" y="5" width="4" height="26" rx="2" fill="#4c1d95" />
+                    <rect x="8" y="5" width="16" height="26" rx="2" fill="#6d28d9" />
+                    <line x1="11" y1="13" x2="21" y2="13" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"
+                        opacity="0.7" />
+                    <line x1="11" y1="17" x2="21" y2="17" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"
+                        opacity="0.7" />
+                    <line x1="11" y1="21" x2="17" y2="21" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"
+                        opacity="0.7" />
+                    <polygon points="26,4 21,16 25,16 20,28 31,13 26,13" fill="#f59e0b" stroke="#fbbf24"
+                        stroke-width="0.4" />
+                    <circle cx="26" cy="4" r="2.2" fill="#fde68a" />
+                </svg>
+            </div>
+            <h1 style="color:#f1f0ff; font-size:22px; font-weight:700; margin-bottom:6px;">StudyBuddy AI</h1>
+            <p style="color:#6b7280; font-size:13px;">Upload your notes — your data never leaves your computer</p>
+        </div>
+
+        <!-- Drop zone -->
+        <div id="drop-zone"
+            style="border:2px dashed #3b3f5c; border-radius:14px; padding:36px 20px; text-align:center; background:#0f1117; margin-bottom:16px; cursor:pointer; transition:border-color 0.2s;"
+            onclick="document.getElementById('file-input').click()"
+            ondragover="event.preventDefault(); this.style.borderColor='#7c3aed';"
+            ondragleave="this.style.borderColor='#3b3f5c';" ondrop="handleDrop(event)">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4b5563" stroke-width="1.5"
+                style="margin:0 auto 12px; display:block;">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <p style="color:#6b7280; font-size:13px; margin-bottom:12px;">Drag and drop your files here, or</p>
+            <button
+                style="background:none; border:1px solid #7c3aed; color:#a78bfa; padding:8px 20px; border-radius:8px; font-size:13px; cursor:pointer;">
+                Browse files
+            </button>
+            <p style="color:#374151; font-size:11px; margin-top:10px;">PDF and TXT files supported</p>
+        </div>
+        <input type="file" id="file-input" multiple accept=".pdf,.txt" style="display:none;"
+            onchange="handleFiles(this.files)">
+
+        <!-- File list -->
+        <div id="file-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
+
+        <!-- Upload button -->
+        <button id="upload-btn" onclick="uploadFiles()"
+            style="width:100%; background:#7c3aed; color:#fff; border:none; padding:14px; border-radius:12px; font-size:14px; font-weight:600; cursor:pointer; transition:background 0.2s; letter-spacing:0.2px;">
+            Process notes and start chatting
+        </button>
+
+        <!-- Status -->
+        <p id="status" style="text-align:center; font-size:12px; color:#6b7280; margin-top:12px; min-height:18px;"></p>
+    </div>
+</div>
+
+<script>
+    function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById('drop-zone').style.borderColor = '#3b3f5c';
+        handleFiles(e.dataTransfer.files);
+    }
+
+    let selectedFiles = [];
+
+    function handleFiles(files) {
+        selectedFiles = [...files];
+        const list = document.getElementById('file-list');
+        list.innerHTML = '';
+        selectedFiles.forEach(f => {
+            const size = (f.size / 1024).toFixed(0) + ' KB';
+            list.innerHTML += `
+        <div style="background:#0f1117; border:1px solid #2a2f42; border-radius:10px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:30px; height:30px; background:#2d1b69; border-radius:7px; display:flex; align-items:center; justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+              <div style="color:#e2e0ff; font-size:13px; font-weight:500;">${f.name}</div>
+              <div style="color:#6b7280; font-size:11px;">${size}</div>
+            </div>
+          </div>
+          <span style="background:#14532d; color:#4ade80; font-size:11px; padding:3px 9px; border-radius:20px;">Ready</span>
+        </div>`;
+        });
+    }
+
+    async function uploadFiles() {
+        if (selectedFiles.length === 0) {
+            document.getElementById('status').textContent = 'Please select at least one file.';
+            return;
+        }
+        const btn = document.getElementById('upload-btn');
+        const status = document.getElementById('status');
+        btn.textContent = 'Processing... please wait';
+        btn.style.opacity = '0.7';
+        btn.disabled = true;
+        status.textContent = 'Reading and indexing your notes...';
+
+        const formData = new FormData();
+        selectedFiles.forEach(f => formData.append('notes', f));
+
+        try {
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.status === 'success') {
+                status.style.color = '#4ade80';
+                status.textContent = data.message + ' Redirecting...';
+                setTimeout(() => window.location.href = '/chat', 1200);
+            } else {
+                throw new Error();
+            }
+        } catch {
+            status.style.color = '#f87171';
+            status.textContent = 'Something went wrong. Try again.';
+            btn.textContent = 'Process notes and start chatting';
+            btn.style.opacity = '1';
+            btn.disabled = false;
+        }
+    }
+</script>
+{% endblock %}

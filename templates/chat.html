@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy AI — Chat{% endblock %}
+
+{% block head %}
+<style>
+  .sb-wrap { display:flex; flex-direction:column; height:100vh; }
+
+  /* Header */
+  .sb-header { background:#161b27; border-bottom:1px solid #2a2f42; padding:0 20px; height:54px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .sb-header-left { display:flex; align-items:center; gap:10px; }
+  .sb-dot { width:8px; height:8px; border-radius:50%; background:#7c3aed; }
+  .sb-title { color:#e2e0ff; font-size:14px; font-weight:600; }
+  .sb-subtitle { color:#6b7280; font-size:11px; }
+  .hdr-btn { background:#1e1b4b; border:1px solid #3730a3; color:#a78bfa; font-size:12px; padding:5px 12px; border-radius:20px; cursor:pointer; text-decoration:none; transition:background 0.15s; }
+  .hdr-btn:hover { background:#2d2a6e; }
+
+  /* Messages */
+  .sb-messages { flex:1; overflow-y:auto; padding:24px 20px; display:flex; flex-direction:column; gap:20px; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .msg-row { animation:slideUp 0.22s ease both; }
+  .msg-ai-row { display:flex; gap:10px; align-items:flex-start; }
+  .msg-avatar { width:30px; height:30px; border-radius:50%; background:#2d1b69; border:1px solid #4c1d95; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+  .msg-ai-body { display:flex; flex-direction:column; gap:6px; max-width:80%; }
+  .msg-ai-name { color:#a78bfa; font-size:11px; font-weight:600; letter-spacing:0.4px; }
+  .msg-ai-bubble { background:#161b27; border:1px solid #2a2f42; border-radius:4px 14px 14px 14px; padding:12px 15px; color:#d1d5db; font-size:13px; line-height:1.75; }
+  .msg-ai-bubble strong { color:#e2e0ff; font-weight:600; }
+  .msg-ai-bubble ul,.msg-ai-bubble ol { padding-left:18px; margin:6px 0; }
+  .msg-ai-bubble li { margin-bottom:4px; }
+  .msg-ai-bubble code { background:#0f1117; border:1px solid #2a2f42; border-radius:5px; padding:1px 6px; font-size:12px; color:#a78bfa; font-family:monospace; }
+  .msg-ai-bubble pre { background:#0f1117; border:1px solid #2a2f42; border-radius:10px; padding:12px 14px; margin:8px 0; overflow-x:auto; }
+  .msg-ai-bubble pre code { background:none; border:none; padding:0; color:#c4b5fd; }
+  .msg-user-row { display:flex; justify-content:flex-end; }
+  .msg-user-bubble { background:#7c3aed; border-radius:14px 4px 14px 14px; padding:11px 15px; color:#fff; font-size:13px; line-height:1.65; max-width:72%; }
+
+  /* Source badges */
+  .sources-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .src-badge { display:inline-flex; align-items:center; gap:5px; background:#1a2e1a; border:1px solid #166534; border-radius:20px; padding:3px 10px 3px 7px; cursor:pointer; position:relative; transition:background 0.15s; }
+  .src-badge:hover { background:#14532d; }
+  .src-dot { width:6px; height:6px; border-radius:50%; background:#4ade80; flex-shrink:0; }
+  .src-text { color:#4ade80; font-size:11px; font-weight:500; }
+  .src-popup { display:none; position:absolute; bottom:calc(100% + 8px); left:0; background:#1e2535; border:1px solid #2a2f42; border-radius:10px; padding:10px 12px; width:240px; z-index:20; }
+  .src-popup.open { display:block; animation:slideUp 0.15s ease both; }
+  .src-popup-title { color:#a78bfa; font-size:11px; font-weight:600; margin-bottom:5px; }
+  .src-popup-body { color:#9ca3af; font-size:11px; line-height:1.55; font-style:italic; }
+  .src-popup-meta { color:#4b5563; font-size:10px; margin-top:6px; }
+
+  /* Typing dots */
+  .typing-row { display:flex; gap:10px; align-items:center; }
+  .typing-bubble { background:#161b27; border:1px solid #2a2f42; border-radius:4px 14px 14px 14px; padding:12px 16px; display:flex; gap:5px; align-items:center; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+  .t-dot { width:7px; height:7px; border-radius:50%; background:#4b5563; }
+  .t-dot:nth-child(1){animation:bounce 1.1s ease infinite 0s}
+  .t-dot:nth-child(2){animation:bounce 1.1s ease infinite 0.18s}
+  .t-dot:nth-child(3){animation:bounce 1.1s ease infinite 0.36s}
+
+  /* Suggestions */
+  .suggestions { display:flex; flex-wrap:wrap; gap:6px; padding:0 20px 12px; flex-shrink:0; }
+  .sugg { background:#161b27; border:1px solid #2a2f42; color:#9ca3af; font-size:12px; padding:7px 14px; border-radius:20px; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .sugg:hover { border-color:#7c3aed; color:#a78bfa; background:#1e1b4b; }
+
+  /* Input area */
+  .sb-input-area { background:#161b27; border-top:1px solid #2a2f42; padding:14px 20px; flex-shrink:0; }
+  .sb-input-row { display:flex; align-items:center; gap:10px; background:#0f1117; border:1.5px solid #2a2f42; border-radius:14px; padding:8px 10px 8px 16px; transition:border-color 0.15s; }
+  .sb-input-row:focus-within { border-color:#7c3aed; }
+  .sb-input { flex:1; background:none; border:none; outline:none; color:#e2e0ff; font-size:13px; padding:4px 0; font-family:inherit; }
+  .sb-input::placeholder { color:#4b5563; }
+
+  /* ── SEND BUTTON FIX: high-contrast with arrow icon ── */
+  .sb-send { background:#7c3aed; border:2px solid #a78bfa; border-radius:10px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s; flex-shrink:0; }
+  .sb-send:hover { background:#6d28d9; border-color:#c4b5fd; transform:scale(1.05); }
+  .sb-send:active { transform:scale(0.96); }
+
+  .sb-hint { color:#374151; font-size:11px; text-align:center; margin-top:8px; }
+
+  /* Loading bar */
+  .loading-wrap { display:flex; flex-direction:column; gap:10px; padding:4px 0; }
+  .loading-bar-track { width:220px; height:4px; background:#2a2f42; border-radius:99px; overflow:hidden; }
+  .loading-bar-fill { height:100%; background:linear-gradient(90deg, #7c3aed, #f59e0b); border-radius:99px; animation:loadprogress 2s ease-in-out infinite; }
+  @keyframes loadprogress { 0%{width:0%;opacity:1} 70%{width:85%;opacity:1} 100%{width:95%;opacity:0.6} }
+  .loading-msg { color:#6b7280; font-size:12px; font-style:italic; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sb-wrap">
+
+  <!-- Header -->
+  <div class="sb-header">
+    <div class="sb-header-left">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="8" fill="#0f1117"/>
+        <rect x="4" y="5" width="20" height="26" rx="3" fill="#7c3aed"/>
+        <rect x="4" y="5" width="4" height="26" rx="2" fill="#4c1d95"/>
+        <rect x="8" y="5" width="16" height="26" rx="2" fill="#6d28d9"/>
+        <line x1="11" y1="13" x2="21" y2="13" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <line x1="11" y1="17" x2="21" y2="17" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <line x1="11" y1="21" x2="17" y2="21" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <polygon points="26,4 21,16 25,16 20,28 31,13 26,13" fill="#f59e0b" stroke="#fbbf24" stroke-width="0.4"/>
+        <circle cx="26" cy="4" r="2.2" fill="#fde68a"/>
+        </svg>
+      <div>
+        <div class="sb-title">StudyBuddy AI</div>
+        <div class="sb-subtitle" id="hdr-status">Ready</div>
+      </div>
+    </div>
+    <!-- In chat.html header, replace the existing hdr-btn links -->
+    <div style="display:flex; gap:8px;">
+      <a href="/summary"    class="hdr-btn">Summary</a>
+      <a href="/flashcards" class="hdr-btn">Flashcards</a>
+      <a href="/quiz"       class="hdr-btn">Quiz</a>
+      <a href="/"           class="hdr-btn">+ Upload</a>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="sb-messages" id="msgs">
+    <div class="msg-row msg-ai-row">
+      <div class="msg-avatar">
+        <svg width="16" height="16" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="5" width="20" height="26" rx="3" fill="#7c3aed"/>
+        <rect x="4" y="5" width="4" height="26" rx="2" fill="#4c1d95"/>
+        <rect x="8" y="5" width="16" height="26" rx="2" fill="#6d28d9"/>
+        <polygon points="26,4 21,16 25,16 20,28 31,13 26,13" fill="#f59e0b"/>
+        <circle cx="26" cy="4" r="2.2" fill="#fde68a"/>
+        </svg>
+      </div>
+      <div class="msg-ai-body">
+        <div class="msg-ai-name">STUDYBUDDY</div>
+        <div class="msg-ai-bubble">Hey! Your notes are loaded and indexed. Ask me anything!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggestion pills -->
+  <div class="suggestions" id="suggestions">
+    <div class="sugg" onclick="sendSugg(this)">Summarise my notes</div>
+    <div class="sugg" onclick="sendSugg(this)">What are the key topics?</div>
+    <div class="sugg" onclick="sendSugg(this)">Quiz me on this</div>
+  </div>
+
+  <!-- Input -->
+  <div class="sb-input-area">
+    <div class="sb-input-row">
+      <input class="sb-input" id="chat-in"
+             placeholder="Ask anything about your notes..."
+             onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendMsg(); }" />
+      <!-- Send button — visible border + contrasting icon -->
+      <button class="sb-send" onclick="sendMsg()" title="Send (Enter)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2" fill="#ffffff"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sb-hint">Answers come only from your uploaded notes · Enter to send</div>
+  </div>
+
+</div>
+
+<script>
+function md(text) {
+  return text
+    .replace(/```([\w]*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^- (.+)/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+function buildSrcBadges(sources) {
+  if (!sources || sources.length === 0) return '';
+  return '<div class="sources-row">' + sources.map(s => `
+    <div class="src-badge" onclick="toggleSrc(this)">
+      <div class="src-dot"></div>
+      <span class="src-text">${s}</span>
+      <div class="src-popup">
+        <div class="src-popup-title">${s}</div>
+        <div class="src-popup-body">Click to see which part of this file was used to generate this answer.</div>
+        <div class="src-popup-meta">Retrieved by semantic similarity</div>
+      </div>
+    </div>`).join('') + '</div>';
+}
+
+function addMsg(text, isUser, sources=[]) {
+  const msgs = document.getElementById('msgs');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (isUser ? 'msg-user-row' : 'msg-ai-row');
+  if (isUser) {
+    row.innerHTML = `<div class="msg-user-bubble">${text}</div>`;
+  } else {
+    row.innerHTML = `
+      <div class="msg-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M12 2a5 5 0 015 5v3a5 5 0 01-10 0V7a5 5 0 015-5z"/><path d="M5 20a7 7 0 0114 0"/></svg>
+      </div>
+      <div class="msg-ai-body">
+        <div class="msg-ai-name">STUDYBUDDY</div>
+        <div class="msg-ai-bubble">${md(text)}</div>
+        ${buildSrcBadges(sources)}
+      </div>`;
+  }
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+const loadingMessages = [
+  "Scanning your notes... 🔍",
+  "Connecting neurons... 🧠",
+  "Digging through chapters... 📚",
+  "Almost there... ⚡",
+  "Cross-referencing sources... 🗂️",
+  "Cooking up an answer... 🍳",
+  "Reading between the lines... 👀",
+  "Finding the best chunks... 🧩"
+];
+
+let loadingInterval = null;
+
+function showTyping() {
+  const msgs = document.getElementById('msgs');
+  const t = document.createElement('div');
+  t.id = 'typing';
+  t.className = 'msg-row msg-ai-row';
+
+  // Pick a random starting message
+  let msgIndex = Math.floor(Math.random() * loadingMessages.length);
+
+  t.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="16" height="16" viewBox="0 0 36 36" fill="none">
+        <rect x="4" y="5" width="20" height="26" rx="3" fill="#7c3aed"/>
+        <rect x="4" y="5" width="4" height="26" rx="2" fill="#4c1d95"/>
+        <rect x="8" y="5" width="16" height="26" rx="2" fill="#6d28d9"/>
+        <polygon points="26,4 21,16 25,16 20,28 31,13 26,13" fill="#f59e0b"/>
+      </svg>
+    </div>
+    <div class="msg-ai-body">
+      <div class="msg-ai-name">STUDYBUDDY</div>
+      <div class="loading-wrap">
+        <div class="loading-bar-track">
+          <div class="loading-bar-fill"></div>
+        </div>
+        <div class="loading-msg" id="loading-msg">${loadingMessages[msgIndex]}</div>
+      </div>
+    </div>`;
+
+  msgs.appendChild(t);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Rotate messages every 1.8 seconds
+  loadingInterval = setInterval(() => {
+    msgIndex = (msgIndex + 1) % loadingMessages.length;
+    const el = document.getElementById('loading-msg');
+    if (el) el.textContent = loadingMessages[msgIndex];
+  }, 1800);
+}
+
+// Update removeTyping to also clear interval
+function removeTyping() {
+  clearInterval(loadingInterval);
+  document.getElementById('typing')?.remove();
+}
+
+async function sendMsg() {
+  const input = document.getElementById('chat-in');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  document.getElementById('suggestions').style.display = 'none';
+  document.getElementById('hdr-status').textContent = 'Thinking...';
+  addMsg(q, true);
+  showTyping();
+  try {
+    const res = await fetch('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q })
+    });
+    const data = await res.json();
+    removeTyping();              // ← updated
+    addMsg(data.answer, false, data.sources || []);
+    document.getElementById('hdr-status').textContent = 'Ready';
+  } catch {
+    removeTyping();              // ← updated
+    addMsg('Sorry, something went wrong. Is Ollama running?', false);
+    document.getElementById('hdr-status').textContent = 'Error';
+  }
+}
+
+function sendSugg(el) {
+  document.getElementById('chat-in').value = el.textContent;
+  sendMsg();
+}
+
+function toggleSrc(badge) {
+  const popup = badge.querySelector('.src-popup');
+  const isOpen = popup.classList.contains('open');
+  document.querySelectorAll('.src-popup.open').forEach(p => p.classList.remove('open'));
+  if (!isOpen) popup.classList.add('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.src-badge'))
+    document.querySelectorAll('.src-popup.open').forEach(p => p.classList.remove('open'));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy AI — Summary{% endblock %}
+
+{% block head %}
+<style>
+  .sum-wrap { display:flex; flex-direction:column; height:100vh; }
+  .sum-header { background:#161b27; border-bottom:1px solid #2a2f42; padding:0 20px; height:54px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .sum-title { color:#e2e0ff; font-size:14px; font-weight:600; }
+  .sum-subtitle { color:#6b7280; font-size:11px; }
+  .hdr-btn { background:#1e1b4b; border:1px solid #3730a3; color:#a78bfa; font-size:12px; padding:5px 12px; border-radius:20px; cursor:pointer; text-decoration:none; transition:background 0.15s; }
+  .hdr-btn:hover { background:#2d2a6e; }
+
+  .sum-body { flex:1; overflow-y:auto; padding:28px 20px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+
+  /* Generate card */
+  .gen-card { background:#161b27; border:1px solid #2a2f42; border-radius:16px; padding:32px; width:100%; max-width:620px; text-align:center; }
+  .gen-icon { width:52px; height:52px; background:#1e1b4b; border-radius:14px; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+  .gen-title { color:#f1f0ff; font-size:17px; font-weight:600; margin-bottom:8px; }
+  .gen-sub { color:#6b7280; font-size:13px; margin-bottom:24px; }
+  .gen-btn { background:#7c3aed; border:2px solid #a78bfa; color:#fff; padding:13px 32px; border-radius:12px; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+  .gen-btn:hover { background:#6d28d9; }
+  .gen-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+  /* Loading */
+  .sum-loading { background:#161b27; border:1px solid #2a2f42; border-radius:16px; padding:40px; width:100%; max-width:620px; text-align:center; }
+  .sum-loading-msg { color:#9ca3af; font-size:13px; margin-bottom:16px; }
+  .sum-bar-track { width:200px; height:5px; background:#2a2f42; border-radius:99px; overflow:hidden; margin:0 auto; }
+  .sum-bar-fill { height:100%; background:linear-gradient(90deg,#7c3aed,#f59e0b); border-radius:99px; animation:loadprogress 2.5s ease-in-out infinite; }
+  @keyframes loadprogress { 0%{width:0%} 70%{width:85%} 100%{width:95%} }
+
+  /* Toggle */
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; width:100%; max-width:620px; }
+  .sum-doc-title { color:#f1f0ff; font-size:16px; font-weight:700; }
+  .toggle-btns { display:flex; background:#161b27; border:1px solid #2a2f42; border-radius:10px; overflow:hidden; }
+  .toggle-btn { padding:7px 16px; font-size:12px; font-weight:500; cursor:pointer; border:none; background:none; color:#6b7280; transition:all 0.15s; }
+  .toggle-btn.active { background:#7c3aed; color:#fff; }
+
+  /* Structured view */
+  .structured-view { width:100%; max-width:620px; display:flex; flex-direction:column; gap:14px; }
+  .section-card { background:#161b27; border:1px solid #2a2f42; border-radius:12px; padding:18px 20px; }
+  .section-heading { color:#a78bfa; font-size:13px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .section-heading::before { content:''; display:inline-block; width:3px; height:14px; background:#7c3aed; border-radius:99px; }
+  .section-bullets { display:flex; flex-direction:column; gap:7px; }
+  .bullet-item { display:flex; align-items:flex-start; gap:10px; color:#9ca3af; font-size:13px; line-height:1.55; }
+  .bullet-dot { width:5px; height:5px; border-radius:50%; background:#f59e0b; flex-shrink:0; margin-top:6px; }
+
+  /* Paragraph view */
+  .para-view { width:100%; max-width:620px; background:#161b27; border:1px solid #2a2f42; border-radius:12px; padding:24px; color:#9ca3af; font-size:14px; line-height:1.85; display:none; }
+
+  /* Download btn */
+  .dl-btn { background:none; border:1px solid #2a2f42; color:#6b7280; font-size:12px; padding:7px 14px; border-radius:8px; cursor:pointer; transition:all 0.15s; }
+  .dl-btn:hover { border-color:#7c3aed; color:#a78bfa; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sum-wrap">
+  <div class="sum-header">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="8" fill="#0f1117"/>
+        <rect x="4" y="5" width="20" height="26" rx="3" fill="#7c3aed"/>
+        <rect x="4" y="5" width="4" height="26" rx="2" fill="#4c1d95"/>
+        <rect x="8" y="5" width="16" height="26" rx="2" fill="#6d28d9"/>
+        <line x1="11" y1="13" x2="21" y2="13" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <line x1="11" y1="17" x2="21" y2="17" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <line x1="11" y1="21" x2="17" y2="21" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <polygon points="26,4 21,16 25,16 20,28 31,13 26,13" fill="#f59e0b" stroke="#fbbf24" stroke-width="0.4"/>
+        <circle cx="26" cy="4" r="2.2" fill="#fde68a"/>
+      </svg>
+      <div>
+        <div class="sum-title">Smart Summary</div>
+        <div class="sum-subtitle" id="sum-subtitle">Auto-generated from your notes</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a href="/chat" class="hdr-btn">Chat</a>
+      <a href="/quiz" class="hdr-btn">Quiz</a>
+      <a href="/" class="hdr-btn">+ Upload</a>
+    </div>
+  </div>
+
+  <div class="sum-body" id="sum-body">
+    <div class="gen-card" id="gen-screen">
+      <div class="gen-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      <div class="gen-title">Generate Smart Summary</div>
+      <div class="gen-sub">One click — get a full structured summary of all your uploaded notes</div>
+      <button class="gen-btn" onclick="generateSummary()">Generate summary</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function generateSummary() {
+  const body = document.getElementById('sum-body');
+  const messages = [
+    "Reading your notes... 📖",
+    "Identifying key topics... 🔍",
+    "Structuring the content... 🗂️",
+    "Polishing the summary... ✨"
+  ];
+  let i = 0;
+
+  body.innerHTML = `
+    <div class="sum-loading">
+      <div class="sum-loading-msg" id="sum-load-msg">${messages[0]}</div>
+      <div class="sum-bar-track"><div class="sum-bar-fill"></div></div>
+    </div>`;
+
+  const interval = setInterval(() => {
+    i = (i + 1) % messages.length;
+    const el = document.getElementById('sum-load-msg');
+    if (el) el.textContent = messages[i];
+  }, 1800);
+
+  try {
+    const res  = await fetch('/summary/generate', { method: 'POST' });
+    const data = await res.json();
+    clearInterval(interval);
+    if (data.error) {
+      body.innerHTML = `
+        <div class="gen-card">
+          <div class="gen-title" style="color:#f87171">
+            Summary generation failed
+          </div>
+          <div class="gen-sub" style="margin-bottom:20px;">
+            The AI returned invalid output. Try again — it usually works on the second attempt.
+          </div>
+          <button class="gen-btn" onclick="location.reload()">Try again</button>
+        </div>`;
+      return;
+    }
+    renderSummary(data);
+  } catch {
+    clearInterval(interval);
+    body.innerHTML = `<div class="gen-card"><div class="gen-title" style="color:#f87171">Failed to generate. Is Ollama running?</div><br><a href="/summary" class="gen-btn">Try again</a></div>`;
+  }
+}
+
+function renderSummary(data) {
+  const body = document.getElementById('sum-body');
+  document.getElementById('sum-subtitle').textContent = data.title || 'Your notes summary';
+
+  // Build structured HTML
+  const structuredHTML = (data.sections || []).map(s => `
+    <div class="section-card">
+      <div class="section-heading">${s.heading}</div>
+      <div class="section-bullets">
+        ${(s.bullets || []).map(b => `
+          <div class="bullet-item">
+            <div class="bullet-dot"></div>
+            <span>${b}</span>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  body.innerHTML = `
+    <div class="toggle-row">
+      <div class="sum-doc-title">${data.title || 'Summary'}</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="dl-btn" onclick="copyText()">Copy text</button>
+        <div class="toggle-btns">
+          <button class="toggle-btn active" id="btn-structured" onclick="switchView('structured')">Structured</button>
+          <button class="toggle-btn" id="btn-paragraph" onclick="switchView('paragraph')">Paragraph</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="structured-view" id="view-structured">
+      ${structuredHTML}
+    </div>
+
+    <div class="para-view" id="view-paragraph">
+      ${data.paragraph || 'No paragraph summary available.'}
+    </div>
+
+    <div style="height:20px;"></div>`;
+
+  // Store paragraph text for copy
+  window._paraText = data.paragraph || '';
+  window._structText = (data.sections || []).map(s =>
+    s.heading + '\n' + (s.bullets || []).map(b => '• ' + b).join('\n')
+  ).join('\n\n');
+}
+
+function switchView(view) {
+  const structured = document.getElementById('view-structured');
+  const paragraph  = document.getElementById('view-paragraph');
+  const btnS = document.getElementById('btn-structured');
+  const btnP = document.getElementById('btn-paragraph');
+
+  if (view === 'structured') {
+    structured.style.display = 'flex';
+    paragraph.style.display  = 'none';
+    btnS.classList.add('active');
+    btnP.classList.remove('active');
+  } else {
+    structured.style.display = 'none';
+    paragraph.style.display  = 'block';
+    btnS.classList.remove('active');
+    btnP.classList.add('active');
+  }
+}
+
+function copyText() {
+  const isStructured = document.getElementById('btn-structured').classList.contains('active');
+  navigator.clipboard.writeText(isStructured ? window._structText : window._paraText);
+  const btn = event.target;
+  btn.textContent = 'Copied!';
+  btn.style.color = '#4ade80';
+  setTimeout(() => { btn.textContent = 'Copy text'; btn.style.color = ''; }, 2000);
+}
+</script>
+{% endblock %}
